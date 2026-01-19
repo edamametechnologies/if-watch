@@ -140,11 +140,19 @@ fn background_task(tx: mpsc::Sender<()>) {
             info: tx,
         })
         .build();
+    // system-configuration 0.7.0 returns Option<SCDynamicStore>
+    let Some(store) = store else {
+        log::error!("Failed to create SCDynamicStore");
+        return;
+    };
     store.set_notification_keys(
         &CFArray::<CFString>::from_CFTypes(&[]),
         &CFArray::from_CFTypes(&[CFString::new("State:/Network/Interface/.*/IPv.")]),
     );
-    let source = store.create_run_loop_source();
+    let Some(source) = store.create_run_loop_source() else {
+        log::error!("Failed to create run loop source");
+        return;
+    };
     let run_loop = CFRunLoop::get_current();
     run_loop.add_source(&source, unsafe { kCFRunLoopCommonModes });
     CFRunLoop::run_current();
